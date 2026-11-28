@@ -235,7 +235,8 @@ def build_signals():
             hd['code'] = hd['code'].str.strip().str.zfill(6)
             entry['t1_holdings'] = [[r.code, 0, round(r.weight, 6)]
                                     for r in hd.itertuples()]
-        signals[d] = entry
+        display_date = j['meta']['t1_date'] if pd.Timestamp(j['meta']['t_date']).weekday() == 4 else d
+        signals[display_date] = entry
     return signals
 
 
