@@ -1,0 +1,20 @@
+{
+  "family": "macro_weekly",
+  "latest": {
+    "period": "2026-W47",
+    "file": "2026-W47.html",
+    "title": "2026-W47 宏观周报"
+  },
+  "periods": [
+    {
+      "period": "2026-W46",
+      "file": "2026-W46.html",
+      "title": "2026-W46 宏观周报"
+    },
+    {
+      "period": "2026-W47",
+      "file": "2026-W47.html",
+      "title": "2026-W47 宏观周报"
+    }
+  ]
+}

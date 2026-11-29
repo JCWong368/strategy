@@ -68,11 +68,13 @@ const STRATEGIES = [
   },
 
   {
+    weekly: "macro_weekly",
     url: "macro_weekly/2026-W47.html",
     name: "2026-W47 宏观周报",
     desc: "增长生产 · 内需外需 · 通胀价格 · 政策流动性 · 汇率海外｜22条中金指标序列、14张纯SVG图表与周度主线",
   },
   {
+    weekly: "a_share_framework",
     url: "a_share_framework/2026W48.html",
     name: "A股策略框架分析 · 2026W48",
     desc: "P=PE×EPS · 市场四阶段 · WELCOME六模块｜盈利、估值、流动性与14行业配置状态",
@@ -89,11 +91,32 @@ const STRATEGIES = [
   },
 ];
 document.getElementById("cards").innerHTML = STRATEGIES.map(s =>
-  `<a class="card" href="${s.url}">
+  `<a class="card" data-weekly="${s.weekly || ""}" href="${s.url}">
      <div class="name">${s.name}</div>
      <div class="desc">${s.desc}</div>
      <div class="go">进入 →</div>
    </a>`).join("");
+
+async function refreshWeeklyCards() {
+  for (const family of ["macro_weekly", "a_share_framework"]) {
+    try {
+      const response = await fetch(`${family}/latest.json?v=${Date.now()}`, {cache: "no-store"});
+      if (!response.ok) continue;
+      const manifest = await response.json();
+      const card = document.querySelector(`[data-weekly="${family}"]`);
+      if (!card) continue;
+      card.href = `${family}/${manifest.latest.file}`;
+      card.querySelector(".name").textContent = manifest.latest.title;
+      card.querySelector(".go").textContent = `最新期次 ${manifest.latest.period} · 进入 →`;
+    } catch (error) {
+      console.warn(`周报清单暂不可用：${family}`, error);
+    }
+  }
+}
+refreshWeeklyCards();
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) refreshWeeklyCards();
+});
 </script>
 </body>
 </html>

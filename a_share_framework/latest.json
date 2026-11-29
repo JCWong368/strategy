@@ -1,0 +1,20 @@
+{
+  "family": "a_share_framework",
+  "latest": {
+    "period": "2026W48",
+    "file": "2026W48.html",
+    "title": "A股策略框架分析 · 2026W48"
+  },
+  "periods": [
+    {
+      "period": "2026W47",
+      "file": "2026W47.html",
+      "title": "A股策略框架分析 · 2026W47"
+    },
+    {
+      "period": "2026W48",
+      "file": "2026W48.html",
+      "title": "A股策略框架分析 · 2026W48"
+    }
+  ]
+}
