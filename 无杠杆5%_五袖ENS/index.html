@@ -38,6 +38,8 @@
   .none-tip { color: #a0aab8; font-size: 13px; padding: 8px 0; }
   .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: #eef2f8; margin: 2px 4px 2px 0; }
   .pos { color: #d63031; } .neg { color: #00b26a; }
+  .dayret { font-size: 32px; font-weight: 700; line-height: 1.3; margin: 2px 0 8px; }
+  .dayret .lbl { font-size: 13px; color: #8492a6; font-weight: 400; margin-right: 12px; }
   .topnav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
   .topnav a { padding: 4px 14px; border-radius: 16px; background: #fff; border: 1px solid #d0d7e2; color: #33415c; text-decoration: none; font-size: 13px; }
   .topnav a:hover { background: #eef2f8; }
@@ -104,6 +106,7 @@
       <input type="date" id="pos_date">
       <button onclick="renderPositions()">查询</button>
     </div>
+    <div id="pos_ret" class="dayret"></div>
     <div id="pos_info" class="kv"></div>
     <div class="table-wrap"><div id="pos_table"></div></div>
   </div>
@@ -336,6 +339,10 @@ function renderPositions(){
   document.getElementById('pos_date').value = d;
   const rows = D.positions[d] || [];
   const w = D.weights.find(r => r[0] === d);
+  const navRow = D.nav.find(r => r[0] === d);
+  const ret = navRow ? navRow[2] : null;
+  document.getElementById('pos_ret').innerHTML = '<span class="lbl">当日收益</span>' +
+    (ret == null ? '-' : `<span class="${ret >= 0 ? 'pos' : 'neg'}">${ret >= 0 ? '+' : ''}${pct(ret,2)}</span>`);
   document.getElementById('pos_info').innerHTML =
     `<b>日期</b> ${d} · <b>总敞口</b> ${pct(w[12],1)} · <b>现金</b> ${pct(w[11],1)} · ` +
     SLEEVES.map((s,i) => `<b>${SLEEVE_NAMES[s]}</b> ${pct(w[6+i],1)}`).join(' · ');

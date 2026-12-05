@@ -39,6 +39,9 @@
   .none-tip { color: #a0aab8; font-size: 13px; padding: 8px 0; }
   .tag { display: inline-block; padding: 1px 8px; border-radius: 10px; font-size: 12px; background: #eef2f8; margin: 2px 4px 2px 0; }
   .action { font-size: 22px; font-weight: 700; color: #5470c6; }
+  .pos { color: #d63031; } .neg { color: #00b26a; }
+  .dayret { font-size: 32px; font-weight: 700; line-height: 1.3; margin: 2px 0 8px; }
+  .dayret .lbl { font-size: 13px; color: #8492a6; font-weight: 400; margin-right: 12px; }
   .topnav { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
   .topnav a { padding: 4px 14px; border-radius: 16px; background: #fff; border: 1px solid #d0d7e2; color: #33415c; text-decoration: none; font-size: 13px; }
   .topnav a.cur { background: #5470c6; border-color: #5470c6; color: #fff; font-weight: 600; }
@@ -83,6 +86,7 @@
   <div class="toolbar">
     <button id="holding_prev">← 前一交易日</button><input type="date" id="holding_date"><button id="holding_next">后一交易日 →</button>
   </div>
+  <div id="holding_ret" class="dayret"></div>
   <div class="kv" id="holding_info"></div>
   <div class="table-wrap"><div id="holding_table"></div></div>
 </div>
@@ -172,6 +176,9 @@ function renderHoldingDate(input){
   const d=nearestHoldingDate(input),rows=D.holdings[d]||[];
   document.getElementById('holding_date').value=d;
   const targetSum=rows.reduce((sum,r)=>sum+r[3],0),actualSum=rows.reduce((sum,r)=>sum+r[4],0);
+  const navRow=D.nav.find(r=>r[0]===d),ret=navRow?navRow[2]:null;
+  document.getElementById('holding_ret').innerHTML='<span class="lbl">当日收益</span>'+
+    (ret==null?'-':`<span class="${ret>=0?'pos':'neg'}">${ret>=0?'+':''}${pct(ret,2)}</span>`);
   document.getElementById('holding_info').innerHTML=`<b>日期</b>${d} · <b>标的数</b>${rows.length} · <b>目标风险资产</b>${pct(targetSum,2)} · <b>实际ETF/指数</b>${pct(actualSum,2)} · <b>目标现金</b>${pct(1-targetSum,2)} · <b>实际合计现金</b>${pct(1-actualSum,2)}`;
   let h='<table><tr><th>#</th><th class="l">代码</th><th class="l">名称</th><th class="l">袖</th><th>周度目标权重</th><th>实际收盘权重</th></tr>';
   rows.forEach(([code,sleeve,name,target,actual],i)=>h+=`<tr><td>${i+1}</td><td class="l">${code}</td><td class="l">${name||D.names[code]||code}</td><td class="l">${NAMES[sleeve]||sleeve}</td><td>${pct(target,3)}</td><td>${pct(actual,3)}</td></tr>`);
