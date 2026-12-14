@@ -107,6 +107,7 @@
 <div class="panel">
   <h2>商品双择时（外层整体N20 × 袖内品种N60）</h2>
   <div class="note" style="margin-bottom:8px">整体N20仅作用于四袖组合层 `p_cmd`；品种N60只在商品袖内决定归一化权重，不重复相乘。历史信号按信号计算日展示。</div>
+  <div class="toolbar"><label>参数日期 <input type="date" id="cmd_datepick"></label><button id="cmd_prev">← 前一交易日</button><button id="cmd_next">后一交易日 →</button><button id="cmd_latest">最新</button><span class="sub" id="cmd_datetip" style="margin:0"></span></div>
   <div id="cmd_current"></div>
   <div class="toolbar"><span class="sub" style="margin:0">历史窗口：</span><button data-cmd-window="60">60日</button><button data-cmd-window="250" class="on">250日</button><button data-cmd-window="0">全部</button></div>
   <div id="chart_overall"></div>
@@ -225,14 +226,48 @@ wChart.setOption({tooltip:{trigger:'axis',formatter:ps=>{let h=ps[0].axisValue;p
 
 // ---------- 商品双择时 ----------
 const cmdData=D.commodity_dual,cmdOverall=cmdData.overall,cmdAssets=cmdData.assets;
-let cmdWindow=250;
-const cmdLastOverall=cmdOverall[cmdOverall.length-1];
-document.getElementById('cmd_current').innerHTML=`<div class="hk-current"><span class="big">${pct(cmdLastOverall[4],0)}</span><span class="cell">整体N20：${cmdLastOverall[3]}</span><span class="tag">${cmdLastOverall[0]}</span></div>`+
-  `<div class="bz-cards">`+Object.entries(cmdData.latest).map(([code,row])=>`<div class="bz-card"><div class="nm">${cmdData.names[code]} ${code}</div><div class="dt">${row[0]} · N60 ${row[3]}</div><div class="nums"><span>系数<br><b>${row[4].toFixed(2)}</b></span><span>RP目标<br><b>${pct(row[5],2)}</b></span><span>袖内权重<br><b>${pct(row[6],2)}</b></span></div></div>`).join('')+`</div>`;
+const cmdDates=cmdOverall.map(r=>r[0]),cmdNum=(v,d=3)=>v==null?'—':(+v).toFixed(d),cmdPct=(v,d=2)=>v==null?'—':pct(v,d);
+let cmdWindow=250,cmdDateIdx=cmdDates.length-1;
+function cmdNearestIndex(input){
+  if(!input)return cmdDates.length-1;
+  let lo=0,hi=cmdDates.length-1,idx=0;
+  while(lo<=hi){const mid=(lo+hi)>>1;if(cmdDates[mid]<=input){idx=mid;lo=mid+1;}else hi=mid-1;}
+  return idx;
+}
+function cmdRowAt(rows,date){
+  let lo=0,hi=rows.length-1,row=null;
+  while(lo<=hi){const mid=(lo+hi)>>1;if(rows[mid][0]<=date){row=rows[mid];lo=mid+1;}else hi=mid-1;}
+  return row;
+}
+function renderCmdCurrent(){
+  cmdDateIdx=cmdNearestIndex(document.getElementById('cmd_datepick').value);
+  const d=cmdDates[cmdDateIdx],overall=cmdOverall[cmdDateIdx];
+  document.getElementById('cmd_datepick').value=d;
+  document.getElementById('cmd_datetip').textContent=`信号日 ${cmdDateIdx+1}/${cmdDates.length}`;
+  let h=`<div class="hk-current"><span class="big">${cmdPct(overall[4],0)}</span><span class="cell">整体N20：${overall[3]||'—'}</span><span class="tag">${d}</span><span class="tag">beta ${cmdNum(overall[1])}</span><span class="tag">Z ${cmdNum(overall[2])}</span></div><div class="bz-cards">`;
+  Object.keys(cmdAssets).forEach(code=>{
+    const row=cmdRowAt(cmdAssets[code],d);
+    h+=`<div class="bz-card"><div class="nm">${cmdData.names[code]} ${code}</div><div class="dt">${row?`${row[0]} · N60 ${row[3]||'—'}`:'无数据'}</div><div class="nums"><span>系数<br><b>${row?cmdNum(row[4],2):'—'}</b></span><span>RP目标<br><b>${row?cmdPct(row[5]):'—'}</b></span><span>袖内权重<br><b>${row?cmdPct(row[6]):'—'}</b></span></div></div>`;
+  });
+  document.getElementById('cmd_current').innerHTML=h+'</div>';
+}
+const cmdDatepick=document.getElementById('cmd_datepick');
+cmdDatepick.min=cmdDates[0];cmdDatepick.max=cmdDates[cmdDates.length-1];cmdDatepick.value=cmdDates[cmdDateIdx];
+cmdDatepick.onchange=renderCmdCurrent;
+document.getElementById('cmd_prev').onclick=()=>{cmdDatepick.value=cmdDates[Math.max(0,cmdDateIdx-1)];renderCmdCurrent();};
+document.getElementById('cmd_next').onclick=()=>{cmdDatepick.value=cmdDates[Math.min(cmdDates.length-1,cmdDateIdx+1)];renderCmdCurrent();};
+document.getElementById('cmd_latest').onclick=()=>{cmdDatepick.value=cmdDates[cmdDates.length-1];renderCmdCurrent();};
+renderCmdCurrent();
 const overallChart=echarts.init(document.getElementById('chart_overall')),assetChart=echarts.init(document.getElementById('chart_asset'));
+function cmdTooltip(rows,ps){
+  if(!ps.length)return '';
+  const r=rows[ps[0].dataIndex];
+  if(!r)return '';
+  return r[0]+ps.map(p=>{const v=Array.isArray(p.value)?p.value[1]:p.value;return `<br/>${p.marker}${p.seriesName}: ${cmdNum(v)}`;}).join('');
+}
 function renderOverall(){
   const rows=cmdWindow?cmdOverall.slice(-cmdWindow):cmdOverall;
-  overallChart.setOption({tooltip:{trigger:'axis',formatter:ps=>{let h=ps[0].axisValue;ps.forEach(p=>h+=`<br/>${p.marker}${p.seriesName}: ${(+p.value[1]).toFixed(3)}`);return h;}},legend:{top:0},grid:{left:55,right:55,top:45,bottom:55},xAxis:{type:'time'},yAxis:[{type:'value',name:'beta/Z'},{type:'value',name:'p_cmd',min:0,max:1}],dataZoom:[{type:'inside'},{type:'slider',height:18,bottom:5}],
+  overallChart.setOption({tooltip:{trigger:'axis',formatter:ps=>cmdTooltip(rows,ps)},legend:{top:0},grid:{left:55,right:55,top:45,bottom:55},xAxis:{type:'time'},yAxis:[{type:'value',name:'beta/Z'},{type:'value',name:'p_cmd',min:0,max:1}],dataZoom:[{type:'inside'},{type:'slider',height:18,bottom:5}],
     series:[{name:'beta',type:'line',data:rows.map(r=>[r[0],r[1]]),showSymbol:false,connectNulls:false,color:'#5470c6'},{name:'Z',type:'line',data:rows.map(r=>[r[0],r[2]]),showSymbol:false,connectNulls:false,color:'#ee6666'},{name:'整体N20 p_cmd',type:'line',step:'start',data:rows.map(r=>[r[0],r[4]]),showSymbol:false,yAxisIndex:1,color:'#fac858'}]},true);
 }
 function renderAsset(){
@@ -240,11 +275,7 @@ function renderAsset(){
   const all=cmdAssets[code]||[];
   const rows=cmdWindow?all.slice(-cmdWindow):all;
   const option={
-    tooltip:{trigger:'axis',formatter:ps=>{
-      let h=ps[0].axisValue;
-      ps.forEach(p=>h+=`<br/>${p.marker}${p.seriesName}: ${(+p.value[1]).toFixed(3)}`);
-      return h;
-    }},
+    tooltip:{trigger:'axis',formatter:ps=>cmdTooltip(rows,ps)},
     legend:{top:0},
     grid:{left:55,right:55,top:45,bottom:55},
     xAxis:{type:'time'},
