@@ -4,7 +4,9 @@
 输出 无杠杆5%_五袖ENS/data.js（window.STRATEGY_DATA = {...}），供同目录 index.html 使用。
 """
 import ast
+import hashlib
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -278,6 +280,16 @@ def main():
     }
     js = 'window.STRATEGY_DATA = ' + json.dumps(data, ensure_ascii=False, separators=(',', ':')) + ';'
     OUT.write_text(js, encoding='utf-8')
+    version = hashlib.sha256(js.encode('utf-8')).hexdigest()[:12]
+    html_path = OUT.with_name('index.html')
+    html, count = re.subn(
+        r'<script src="data\.js(?:\?v=[^"]*)?"></script>',
+        f'<script src="data.js?v={version}"></script>',
+        html_path.read_text(encoding='utf-8'), count=1,
+    )
+    if count != 1:
+        raise RuntimeError(f'未能在{html_path}中唯一定位data.js引用')
+    html_path.write_text(html, encoding='utf-8')
     print(f'写出 {OUT}，{len(js)} 字节，{len(nav_rows)} 个交易日')
 
 
